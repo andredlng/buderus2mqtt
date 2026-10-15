@@ -53,7 +53,7 @@ All values are published under `{mqtt_topic}/{key}`:
 | `hk{1-9}_sg` | Zone actuator position |
 | `hk{1-9}_v` | Zone flow temperature |
 | `hk{1-9}_vs` | Zone flow setpoint |
-| `hk{1-9}_pu` | Zone pump |
+| `hk{1-9}_pu` | Zone pump (relay output: 0 = off, 100 = on; published even without room sensor) |
 | `hk{1-9}_err` | Zone error |
 | `ww` | Hot water temperature |
 | `ww_s` | Hot water setpoint |

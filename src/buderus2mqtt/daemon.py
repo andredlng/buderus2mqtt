@@ -145,13 +145,13 @@ def decode_zone(zone: int, record: bytes):
             f'hk{zone}_s': rs,
             f'hk{zone}_sg': sg,
             f'hk{zone}_vs': vs,
+            f'hk{zone}_pu': pu,
             f'hk{zone}_err': '; '.join(err),
         }
         if vi != 110:  # rb[3] == 110 = no flow temp sensor
             data[f'hk{zone}_v'] = vi
         if ri != 55.0:  # rb[5] == 110 -> 55.0 = invalid sensor
             data[f'hk{zone}'] = ri
-            data[f'hk{zone}_pu'] = pu
         send_data(data)
 
 

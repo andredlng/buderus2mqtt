@@ -154,14 +154,14 @@ class TestDecodeZone:
         assert mock_send.call_count == 1
 
     @patch('buderus2mqtt.daemon.send_data')
-    def test_invalid_sensor_skips_ri_and_pu(self, mock_send):
-        """rb[5]=110 (ri=55.0) marks invalid sensor: hk and hk_pu not published."""
-        record = make_zone_record(ri_raw=110)
+    def test_invalid_sensor_skips_ri_but_keeps_pu(self, mock_send):
+        """rb[5]=110 (ri=55.0) marks invalid room sensor: hk not published, pump still is."""
+        record = make_zone_record(ri_raw=110, pu=100)
         decode_zone(2, record)  # run 0, publishes
 
         data = mock_send.call_args[0][0]
         assert 'hk2' not in data
-        assert 'hk2_pu' not in data
+        assert data['hk2_pu'] == 100
         assert 'hk2_s' in data
         assert 'hk2_sg' in data
         assert 'hk2_v' in data
@@ -188,7 +188,7 @@ class TestDecodeZone:
         data = mock_send.call_args[0][0]
         assert 'hk2_v' not in data
         assert 'hk2' not in data
-        assert 'hk2_pu' not in data
+        assert 'hk2_pu' in data
         assert 'hk2_s' in data
         assert 'hk2_sg' in data
         assert 'hk2_vs' in data
