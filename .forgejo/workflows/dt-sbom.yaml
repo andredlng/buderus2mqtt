@@ -1,5 +1,7 @@
 name: dependency-track-sbom
 
+enable-email-notifications: true
+
 on:
   schedule:
     - cron: '17 4 * * *'
@@ -23,10 +25,16 @@ jobs:
       - name: Upload SBOM to Dependency-Track
         env:
           DT_URL: ${{ vars.DTRACK_URL }}
-          DT_API_KEY: ${{ secrets.DTRACK_API_KEY }}
+          DT_USERNAME: ${{ vars.DTRACK_USERNAME }}
+          DT_PASSWORD: ${{ secrets.DTRACK_PASSWORD }}
         run: |
+          token="$(curl --fail-with-body -sS "$DT_URL/api/v1/user/login" \
+            --data-urlencode "username=$DT_USERNAME" \
+            --data-urlencode "password=$DT_PASSWORD")" || { echo "Login failed: $token"; exit 1; }
+          echo "::add-mask::$token"
+
           curl --fail-with-body -sS -X POST "$DT_URL/api/v1/bom" \
-            -H "X-Api-Key: $DT_API_KEY" \
+            -H "Authorization: Bearer $token" \
             -F "autoCreate=true" \
             -F "projectName=c0d3.sh/andre/buderus2mqtt" \
             -F "projectVersion=latest" \
