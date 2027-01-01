@@ -13,6 +13,10 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@v6
 
+      # Pinned: a new version can enable more rules and fail without a change here.
+      - name: Ruff
+        run: uvx ruff@0.17.8 check .
+
       - name: Install dependencies
         run: uv sync --extra dev
 
@@ -39,6 +43,14 @@ jobs:
           registry: c0d3.sh
           username: ${{ vars.C0D3SH_USERNAME }}
           password: ${{ secrets.C0D3SH_TOKEN }}
+
+      # Catches missing dependencies and import errors before anything is published.
+      - name: Start check
+        run: |
+          for platform in linux/amd64 linux/arm64; do
+            docker buildx build --load --platform "${platform}" --tag start-check .
+            docker run --rm --platform "${platform}" start-check buderus2mqtt --help
+          done
 
       # cosign-installer calls envsubst.
       - name: Install envsubst
