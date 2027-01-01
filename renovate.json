@@ -2,7 +2,8 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
     "config:recommended",
-    "docker:pinDigests"
+    "docker:pinDigests",
+    "helpers:pinGitHubActionDigests"
   ],
   "timezone": "Europe/Berlin",
   "schedule": [
@@ -31,13 +32,34 @@
       "automerge": true
     },
     {
-      "description": "A minor version of 0.x can contain breaking changes",
+      "description": "A minor version of a 0.x package can contain breaking changes",
+      "matchDatasources": [
+        "pypi"
+      ],
       "matchUpdateTypes": [
         "minor"
       ],
       "matchCurrentVersion": "/^v?0\\./",
       "groupName": null,
       "automerge": false
+    },
+    {
+      "description": "Leaves time for a compromised release to be noticed",
+      "matchDatasources": [
+        "github-tags",
+        "pypi"
+      ],
+      "minimumReleaseAge": "3 days"
+    },
+    {
+      "description": "The image that installs the packages is for this Python version",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "python"
+      ],
+      "allowedVersions": "/^3\\.12/"
     }
   ]
 }
