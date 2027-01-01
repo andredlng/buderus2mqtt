@@ -11,16 +11,15 @@ on:
 jobs:
   sbom:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Generate SBOM
-        uses: https://github.com/anchore/sbom-action@v0
+        uses: https://github.com/anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
           image: c0d3.sh/andre/buderus2mqtt:latest
           format: cyclonedx-json
           output-file: sbom.cdx.json
           upload-artifact: false
-          registry-username: ${{ vars.C0D3SH_USERNAME }}
-          registry-password: ${{ secrets.C0D3SH_TOKEN }}
 
       - name: Upload SBOM to Dependency-Track
         env:
