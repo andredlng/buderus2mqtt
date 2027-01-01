@@ -10,12 +10,16 @@ readme = "README.md"
 requires-python = ">=3.12"
 license = { file = "LICENSE.md" }
 dependencies = [
-    "iot-daemonize",
-    "pyserial",
+    "iot-daemonize>=0.1,<0.2",
+    "pyserial>=3.5,<4",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest"]
+dev = ["pytest>=9,<10", "ruff==0.17.8"]
+
+[tool.uv]
+# iot-daemonize sets no limits, and Renovate merges updates of the lock file by itself
+constraint-dependencies = ["bottle<0.14", "paho-mqtt<3"]
 
 [project.scripts]
 buderus2mqtt = "buderus2mqtt.__main__:main"
