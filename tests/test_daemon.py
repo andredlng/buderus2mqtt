@@ -4,23 +4,22 @@ from unittest.mock import MagicMock, patch
 import pytest
 import serial
 
+import buderus2mqtt.daemon as daemon
 from buderus2mqtt.daemon import (
     FrameParser,
     checksum,
-    signed_byte,
-    reclen,
-    decode_zone,
-    decode_water,
     decode_boiler,
     decode_config,
     decode_energy,
     decode_solar,
+    decode_water,
+    decode_zone,
     init_record_handlers,
+    reclen,
     run_counters,
-    send_data,
     serial_loop,
+    signed_byte,
 )
-import buderus2mqtt.daemon as daemon
 
 
 @pytest.fixture(autouse=True)
@@ -155,7 +154,7 @@ class TestDecodeZone:
 
     @patch('buderus2mqtt.daemon.send_data')
     def test_invalid_sensor_skips_ri_but_keeps_pu(self, mock_send):
-        """rb[5]=110 (ri=55.0) marks invalid room sensor: hk not published, pump still is."""
+        """rb[5]=110 (ri=55.0) marks an invalid room sensor: only pu is published."""
         record = make_zone_record(ri_raw=110, pu=100)
         decode_zone(2, record)  # run 0, publishes
 
@@ -593,12 +592,13 @@ def frame(recnum: int, payofs: int, payload: bytes) -> bytes:
 
 
 def stuffed_frame(recnum: int, payofs: int, payload: bytes) -> bytes:
-    """Frame as sent by the controller: 0x00 inserted after every 0xAF before the marker."""
+    """Frame as sent by the controller: 0x00 after every 0xAF before the marker."""
     f = frame(recnum, payofs, payload)
     return f[:9].replace(b'\xaf', b'\xaf\x00') + f[9:]
 
 
-# Boiler record captured from the bus: the 0x0c frame's checksum is 0xAF, sent as "af 00".
+# Boiler record captured from the bus: the 0x0c frame's checksum is 0xAF, sent as
+# "af 00".
 CAPTURED_BOILER = bytes.fromhex(
     '23441c2a1588' '000000ff0000' '173305000005'
     '042736000000' '1e649c00446e' 'cd4300000400' '00006e6e6e00'
@@ -608,7 +608,9 @@ CAPTURED_BOILER = bytes.fromhex(
 class TestFrameParser:
     def setup_method(self):
         self.records = []
-        self.parser = FrameParser(lambda recnum, data: self.records.append((recnum, data)))
+        self.parser = FrameParser(
+            lambda recnum, data: self.records.append((recnum, data))
+        )
 
     def test_record_assembly(self):
         # Sample from the original Perl source
@@ -625,11 +627,13 @@ class TestFrameParser:
         ]
 
     def test_marker_bytes_inside_payload(self):
-        """Marker-like bytes that don't end a checksum-valid frame must not split it (line noise)."""
+        """Marker-like bytes that don't end a valid frame must not split it."""
         record = bytearray(range(1, 43))
         record[13:15] = b'\xaf\x02'
         record[26:28] = b'\xaf\x82'
-        stream = b''.join(frame(0x88, ofs, bytes(record[ofs:ofs + 6])) for ofs in range(0, 42, 6))
+        stream = b''.join(
+            frame(0x88, ofs, bytes(record[ofs : ofs + 6])) for ofs in range(0, 42, 6)
+        )
 
         self.parser.feed(stream + frame(0x82, 0, bytes(6)))
 
@@ -639,7 +643,9 @@ class TestFrameParser:
     def test_marker_bytes_inside_payload_fed_bytewise(self):
         record = bytearray(range(1, 43))
         record[13:15] = b'\xaf\x82'
-        stream = b''.join(frame(0x88, ofs, bytes(record[ofs:ofs + 6])) for ofs in range(0, 42, 6))
+        stream = b''.join(
+            frame(0x88, ofs, bytes(record[ofs : ofs + 6])) for ofs in range(0, 42, 6)
+        )
         stream += frame(0x82, 0, bytes(6))
 
         for b in stream:
@@ -700,7 +706,10 @@ class TestFrameParser:
         assert self.records == [(0x84, payload)]
 
     def test_perl_89_18_exception_is_a_stuffed_frame(self):
-        """"89 18 01 af 00 de 00 00 00 ed af 82" from l4000-daemon.pl continues the config record."""
+        """The config record continues, see l4000-daemon.pl.
+
+        "89 18 01 af 00 de 00 00 00 ed af 82" is a stuffed frame.
+        """
         self.parser.feed(
             b''.join(frame(0x89, ofs, bytes(6)) for ofs in range(0, 0x18, 6))
             + bytes.fromhex('891801af00de000000edaf82')
@@ -710,7 +719,10 @@ class TestFrameParser:
         assert self.records == [(0x89, bytes(24) + bytes.fromhex('01afde000000'))]
 
     def test_end_of_cycle_block_is_not_a_lost_frame(self):
-        """Captured before zone 1 on every cycle: "af 82 a0 a4 af 82" after a frame ending in "af 02"."""
+        """Captured before zone 1 on every cycle.
+
+        "af 82 a0 a4 af 82" after a frame ending in "af 02".
+        """
         self.parser.feed(frame(0x9e, 0, bytes(6))[:-1] + b'\x02'
                          + bytes.fromhex('af82a0a4af82') + frame(0x80, 0, bytes(6)))
 

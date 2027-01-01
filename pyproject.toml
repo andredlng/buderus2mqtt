@@ -25,3 +25,11 @@ package-dir = {"" = "src"}
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.ruff]
+line-length = 88
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W"]
+# The frame decoder uses tables of one-line ifs, one line per byte
+ignore = ["E701"]

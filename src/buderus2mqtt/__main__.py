@@ -16,14 +16,22 @@ def create_config():
     )
 
     # MQTT settings
-    cfg.add_config_arg('mqtt_clientid', flags='--mqtt_clientid', default='buderus2mqtt',
-                       help='The clientid to send to the MQTT server. Default is buderus2mqtt.')
+    cfg.add_config_arg(
+        'mqtt_clientid',
+        flags='--mqtt_clientid',
+        default='buderus2mqtt',
+        help='The clientid to send to the MQTT server. Default is buderus2mqtt.',
+    )
     cfg.add_config_arg('mqtt_topic', flags='--mqtt_topic', default='heating',
                        help='The MQTT topic root. Default is heating.')
 
     # Config file
-    cfg.add_config_arg('config', flags=['-c', '--config'], default='/etc/buderus2mqtt.conf',
-                       help='The path to the config file. Default is /etc/buderus2mqtt.conf.')
+    cfg.add_config_arg(
+        'config',
+        flags=['-c', '--config'],
+        default='/etc/buderus2mqtt.conf',
+        help='The path to the config file. Default is /etc/buderus2mqtt.conf.',
+    )
 
     # Serial settings
     cfg.add_config_arg('serial_port', flags='--serial_port', default='/dev/ttyAMA0',

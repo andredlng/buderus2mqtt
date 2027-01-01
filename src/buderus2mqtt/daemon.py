@@ -12,10 +12,8 @@ import logging
 import subprocess
 import time
 
-import serial
-
 import iot_daemonize
-
+import serial
 
 logger = logging.getLogger('buderus2mqtt')
 
@@ -46,10 +44,17 @@ def signed_byte(b: int) -> int:
 
 def reclen(name: str, expected: int, actual: int) -> bool:
     if expected > 0 and actual != expected:
-        logger.warning('Invalid record length for %s - expected %d, got %d', name, expected, actual)
+        logger.warning(
+            'Invalid record length for %s - expected %d, got %d', name, expected, actual
+        )
         return False
     if expected < 0 and actual < -expected:
-        logger.warning('Invalid record length for %s - expected at least %d, got %d', name, -expected, actual)
+        logger.warning(
+            'Invalid record length for %s - expected at least %d, got %d',
+            name,
+            -expected,
+            actual,
+        )
         return False
     return True
 
@@ -132,12 +137,27 @@ def decode_zone(zone: int, record: bytes):
     if rb[10] & 0x20: err.append('Betriebsartschalter: AUS')
     if rb[10] & 0x40: err.append('Betriebsartschalter: MANUELL')
 
-    ri_str = '----' if ri == 55.0 else f'{ri:.1f}'  # rb[5] == 110 -> 55.0 = invalid sensor
+    ri_str = (
+        '----' if ri == 55.0 else f'{ri:.1f}'
+    )  # rb[5] == 110 -> 55.0 = invalid sensor
     vi_str = '----' if vi == 110 else str(vi)  # rb[3] == 110 = no flow temp sensor
-    logger.info('Heizkreis %d: Raum Soll/Ist = %.1f/%s C, Vorlauf Soll/Ist = %d/%s  %s  %s',
-                zone, rs, ri_str, vs, vi_str, ' '.join(st), '; '.join(err))
-    logger.info('             Pumpe %d%%  Stellglied %d%%  Ein-Opt. %d min  Aus-Opt. %d min',
-                pu, sg, o1, o0)
+    logger.info(
+        'Heizkreis %d: Raum Soll/Ist = %.1f/%s C, Vorlauf Soll/Ist = %d/%s  %s  %s',
+        zone,
+        rs,
+        ri_str,
+        vs,
+        vi_str,
+        ' '.join(st),
+        '; '.join(err),
+    )
+    logger.info(
+        '             Pumpe %d%%  Stellglied %d%%  Ein-Opt. %d min  Aus-Opt. %d min',
+        pu,
+        sg,
+        o1,
+        o0,
+    )
     logger.info('             Kennlinie: AT -10/0/+10 AT -> VL %d/%d/%d', k3, k2, k1)
 
     if run % 2 == (zone % 2):
@@ -200,7 +220,9 @@ def decode_water(record: bytes):
     p0 = 1 if rb[5] & 0x01 else 0
     p1 = 1 if rb[5] & 0x02 else 0
 
-    logger.info('Warmwasser:  Soll/Ist = %s/%s C  %s %s', ws, wi, ' '.join(st), '; '.join(err))
+    logger.info(
+        'Warmwasser:  Soll/Ist = %s/%s C  %s %s', ws, wi, ' '.join(st), '; '.join(err)
+    )
 
     if run % 2 == 0:
         send_data({'ww': wi, 'ww_s': ws, 'ww_l': la, 'ww_laden': p0, 'ww_zirk': p1,
@@ -259,12 +281,28 @@ def decode_boiler(record: bytes):
     if rb[34] & 0x10: st.append('Brenner=2')
 
     err_str = f'FEHLER: {"; ".join(err)}' if err else ''
-    logger.info('Kessel:      Soll/Ist = %d/%d C  Ein/Aus = %d/%d C  Brenner = %d  %s %s',
-                ks, ki, k1, k0, br, ' '.join(st), err_str)
+    logger.info(
+        'Kessel:      Soll/Ist = %d/%d C  Ein/Aus = %d/%d C  Brenner = %d  %s %s',
+        ks,
+        ki,
+        k1,
+        k0,
+        br,
+        ' '.join(st),
+        err_str,
+    )
 
     if run % 2 == 0:
-        send_data({'kessel': ki, 'kessel_s': ks, 'brenner': br, 'k_ein': k1, 'k_aus': k0,
-                   'kessel_err': '; '.join(err)})
+        send_data(
+            {
+                'kessel': ki,
+                'kessel_s': ks,
+                'brenner': br,
+                'k_ein': k1,
+                'k_aus': k0,
+                'kessel_err': '; '.join(err),
+            }
+        )
 
 
 def decode_config(record: bytes):
@@ -427,7 +465,8 @@ class FrameParser:
             be, alt_marker = find_frame_marker(self.buf)
 
             if be < 0:
-                # A frame completed by future bytes needs at most the last 10 bytes here.
+                # A frame completed by future bytes needs at most the last
+                # 10 bytes here.
                 if len(self.buf) > 10:
                     self.junk.extend(self.buf[:-10])
                     self.buf = self.buf[-10:]
@@ -441,13 +480,20 @@ class FrameParser:
             payofs = subblock[1]
             payload = subblock[2:8]
 
-            # Only discards that lost a frame (payload offset gap) matter. The controller
-            # sends a short non-frame block at the end of each cycle, which is harmless.
+            # Only discards that lost a frame (payload offset gap) matter. The
+            # controller sends a short non-frame block at the end of each cycle,
+            # which is harmless.
             expected_ofs = len(self.recbuf) if recnum == self.lastrec else 0
             if len(self.junk) > 1 and payofs != expected_ofs:
                 self.stats['lost_frames'] += 1
-                logger.warning('Lost frame before 0x%02x:%02x (expected offset 0x%02x), discarded %s',
-                               recnum, payofs, expected_ofs, self.junk.hex())
+                logger.warning(
+                    'Lost frame before 0x%02x:%02x (expected offset 0x%02x), '
+                    'discarded %s',
+                    recnum,
+                    payofs,
+                    expected_ofs,
+                    self.junk.hex(),
+                )
             self.junk = bytearray()
 
             logger.debug('Block 0x%02x:%02d = %s', recnum, payofs, subblock.hex())
@@ -477,8 +523,21 @@ def _serial_loop(stop):
 
     # Pre-configure terminal like the original Perl script
     try:
-        subprocess.run(['stty', '-F', port, str(baud), 'cs8', '-cstopb', '-parity', 'raw', 'pass8'],
-                       check=True, capture_output=True)
+        subprocess.run(
+            [
+                'stty',
+                '-F',
+                port,
+                str(baud),
+                'cs8',
+                '-cstopb',
+                '-parity',
+                'raw',
+                'pass8',
+            ],
+            check=True,
+            capture_output=True,
+        )
         logger.info('stty configured %s at %d bps', port, baud)
     except (FileNotFoundError, subprocess.CalledProcessError) as e:
         logger.warning('stty pre-configuration failed: %s', e)
@@ -504,10 +563,15 @@ def _serial_loop(stop):
 
             now = time.monotonic()
             if now - last_heartbeat >= 60:
-                logger.info('serial_loop heartbeat: %d bytes rx, %d blocks ok, %d records, '
-                            '%d lost frames, buf=%d',
-                            rx_bytes, parser.stats['blocks'], parser.stats['records'],
-                            parser.stats['lost_frames'], len(parser.buf))
+                logger.info(
+                    'serial_loop heartbeat: %d bytes rx, %d blocks ok, %d records, '
+                    '%d lost frames, buf=%d',
+                    rx_bytes,
+                    parser.stats['blocks'],
+                    parser.stats['records'],
+                    parser.stats['lost_frames'],
+                    len(parser.buf),
+                )
                 last_heartbeat = now
 
             if not chunk:
@@ -517,7 +581,9 @@ def _serial_loop(stop):
             if len(hex_sample) < 200:
                 hex_sample.extend(chunk[:200 - len(hex_sample)])
                 if len(hex_sample) == 200:
-                    logger.info('serial hex sample (first 200 bytes): %s', hex_sample.hex())
+                    logger.info(
+                        'serial hex sample (first 200 bytes): %s', hex_sample.hex()
+                    )
 
             parser.feed(chunk)
 
