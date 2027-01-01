@@ -1,0 +1,33 @@
+name: dependency-track-sbom
+
+on:
+  schedule:
+    - cron: '17 4 * * *'
+      timezone: Europe/Berlin
+  workflow_dispatch:
+
+jobs:
+  sbom:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Generate SBOM
+        uses: https://github.com/anchore/sbom-action@v0
+        with:
+          image: c0d3.sh/andre/buderus2mqtt:latest
+          format: cyclonedx-json
+          output-file: sbom.cdx.json
+          upload-artifact: false
+          registry-username: ${{ vars.C0D3SH_USERNAME }}
+          registry-password: ${{ secrets.C0D3SH_TOKEN }}
+
+      - name: Upload SBOM to Dependency-Track
+        env:
+          DT_URL: ${{ vars.DTRACK_URL }}
+          DT_API_KEY: ${{ secrets.DTRACK_API_KEY }}
+        run: |
+          curl --fail-with-body -sS -X POST "$DT_URL/api/v1/bom" \
+            -H "X-Api-Key: $DT_API_KEY" \
+            -F "autoCreate=true" \
+            -F "projectName=c0d3.sh/andre/buderus2mqtt" \
+            -F "projectVersion=latest" \
+            -F "bom=@sbom.cdx.json"
