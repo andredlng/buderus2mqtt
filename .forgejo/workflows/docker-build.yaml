@@ -1,5 +1,7 @@
 name: docker-build
 
+enable-email-notifications: true
+
 on:
   push:
 
@@ -68,7 +70,9 @@ jobs:
           context: .
           platforms: linux/amd64,linux/arm64
           push: true
-          tags: c0d3.sh/andre/buderus2mqtt:latest
+          tags: |
+            c0d3.sh/andre/buderus2mqtt:latest
+            c0d3.sh/andre/buderus2mqtt:${{ github.sha }}
           annotations: |
             index:org.opencontainers.image.title=buderus2mqtt
             index:org.opencontainers.image.vendor=André Deuerling
@@ -78,8 +82,6 @@ jobs:
             manifest:org.opencontainers.image.vendor=André Deuerling
             manifest:org.opencontainers.image.description=Bridge Buderus Logamatic 4000 serial data to MQTT
             manifest:org.opencontainers.image.source=https://c0d3.sh/andre/buderus2mqtt
-          secrets: |
-            GIT_AUTH_TOKEN=${{ secrets.C0D3SH_TOKEN }}
 
       - name: Sign image
         if: github.ref == 'refs/heads/main'
