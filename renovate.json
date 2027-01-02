@@ -59,7 +59,7 @@
       "matchPackageNames": [
         "python"
       ],
-      "allowedVersions": "/^3\\.12/"
+      "allowedVersions": "/^3\\.15/"
     }
   ]
 }
